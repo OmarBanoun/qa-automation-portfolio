@@ -40,4 +40,17 @@ test.describe('utilisateur connecté', () => {
     await page.locator('[data-test="product-sort-container"]').selectOption('za');
     await expect(page.locator('.inventory_item_name').first()).toHaveText('Test.allTheThings() T-Shirt (Red)');
   });
+
+  test('complete order process', async ({ page}) => {
+    await page.locator('[data-test="add-to-cart-sauce-labs-backpack"]').click();
+    await page.locator('[data-test="shopping-cart-link"]').click();
+    await expect(page.locator('.cart_item .inventory_item_name')).toHaveText('Sauce Labs Backpack');
+    await page.locator('[data-test="checkout"]').click();
+    await page.getByPlaceholder('First Name').fill('Toto');
+    await page.getByPlaceholder('Last Name').fill('Tata');
+    await page.getByPlaceholder('Zip/Postal Code').fill('75001');
+    await page.locator('[data-test="continue"]').click();
+    await page.locator('[data-test="finish"]').click();
+    await expect(page.locator('.complete-header')).toContainText('Thank you for your order!');
+  });
 });
