@@ -32,3 +32,14 @@ test('suppression d un produit du panier', async ({ page }) => {
 
   await expect(page.locator('.shopping_cart_badge')).toHaveCount(0);
 });
+
+test('tri des produits de Z à A', async ({ page }) => {
+  await page.goto('https://www.saucedemo.com/');
+  await page.getByPlaceholder('Username').fill('standard_user');
+  await page.getByPlaceholder('Password').fill('secret_sauce');
+  await page.getByRole('button', { name: 'Login' }).click();
+
+  await page.locator('[data-test="product-sort-container"]').selectOption('za');
+
+  await expect(page.locator('.inventory_item_name').first()).toHaveText('Test.allTheThings() T-Shirt (Red)');
+});
