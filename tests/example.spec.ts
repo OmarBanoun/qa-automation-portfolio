@@ -1,32 +1,35 @@
 import { test, expect } from '@playwright/test';
-import { login, standardUser, lockedOutUser } from './helpers/auth';
+import { standardUser, lockedOutUser } from './helpers/auth';
+import { LoginPage } from './pages/LoginPage';
 
 test('connexion valide', async ({ page }) => {
-  await page.goto('https://www.saucedemo.com/');
-  await page.getByPlaceholder('Username').fill('standard_user');
-  await page.getByPlaceholder('Password').fill('secret_sauce');
-  await page.getByRole('button', { name: 'Login' }).click();
+  const loginPage = new LoginPage(page);
+  await loginPage.goto();
+  await loginPage.login(standardUser);
   await expect(page).toHaveURL(/inventory/);
 });
 
 test('connexion avec un identifiant invalide', async ({ page }) => {
-  await page.goto('https://www.saucedemo.com/');
-  await page.getByPlaceholder('Username').fill('toto');
-  await page.getByPlaceholder('Password').fill('secret_sauce');
-  await page.getByRole('button', { name: 'Login' }).click();
-  await expect(page.locator('[data-test="error"]')).toContainText('do not match any user');
+  const loginPage = new LoginPage(page);
+  await loginPage.goto();
+  await loginPage.login({ username: 'toto', password: 'secret_sauce' });
+  await expect(loginPage.errorMessage).toContainText('do not match any user');
   await expect(page).not.toHaveURL(/inventory/);
 });
 
 test('utilisateur bloqué ne peut pas se connecter', async ({ page }) => {
-  await login(page, lockedOutUser);
-  await expect(page.locator('[data-test="error"]')).toContainText('locked out');
+  const loginPage = new LoginPage(page);
+  await loginPage.goto();
+  await loginPage.login(lockedOutUser);
+  await expect(loginPage.errorMessage).toContainText('locked out');
   await expect(page).not.toHaveURL(/inventory/);
 });
 
 test.describe('utilisateur connecté', () => {
   test.beforeEach(async ({ page }) => {
-    await login(page, standardUser);
+    const loginPage = new LoginPage(page);
+    await loginPage.goto();
+    await loginPage.login(standardUser);
   });
 
   test('ajout d un produit au panier', async ({ page }) => {
@@ -45,7 +48,7 @@ test.describe('utilisateur connecté', () => {
     await expect(page.locator('.inventory_item_name').first()).toHaveText('Test.allTheThings() T-Shirt (Red)');
   });
 
-  test('complete order process', async ({ page}) => {
+  test('complete order process', async ({ page }) => {
     await page.locator('[data-test="add-to-cart-sauce-labs-backpack"]').click();
     await page.locator('[data-test="shopping-cart-link"]').click();
     await expect(page.locator('.cart_item .inventory_item_name')).toHaveText('Sauce Labs Backpack');
