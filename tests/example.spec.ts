@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { login, standardUser, lockedOutUser } from './helpers/auth';
 
 test('connexion valide', async ({ page }) => {
   await page.goto('https://www.saucedemo.com/');
@@ -17,12 +18,15 @@ test('connexion avec un identifiant invalide', async ({ page }) => {
   await expect(page).not.toHaveURL(/inventory/);
 });
 
+test('utilisateur bloqué ne peut pas se connecter', async ({ page }) => {
+  await login(page, lockedOutUser);
+  await expect(page.locator('[data-test="error"]')).toContainText('locked out');
+  await expect(page).not.toHaveURL(/inventory/);
+});
+
 test.describe('utilisateur connecté', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('https://www.saucedemo.com/');
-    await page.getByPlaceholder('Username').fill('standard_user');
-    await page.getByPlaceholder('Password').fill('secret_sauce');
-    await page.getByRole('button', { name: 'Login' }).click();
+    await login(page, standardUser);
   });
 
   test('ajout d un produit au panier', async ({ page }) => {
