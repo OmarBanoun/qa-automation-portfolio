@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { standardUser, lockedOutUser } from './helpers/auth';
 import { LoginPage } from './pages/LoginPage';
+import { InventoryPage } from './pages/InventoryPage';
 
 test('connexion valide', async ({ page }) => {
   const loginPage = new LoginPage(page);
@@ -31,10 +32,11 @@ test.describe('utilisateur connecté', () => {
     await loginPage.goto();
     await loginPage.login(standardUser);
   });
-
+  
   test('ajout d un produit au panier', async ({ page }) => {
-    await page.locator('[data-test="add-to-cart-sauce-labs-onesie"]').click();
-    await expect(page.locator('.shopping_cart_badge')).toHaveText('1');
+    const inventoryPage = new InventoryPage(page);
+    await inventoryPage.addToCart('sauce-labs-onesie');
+    await expect(inventoryPage.cartBadge).toHaveText('1');
   });
 
   test('suppression d un produit du panier', async ({ page }) => {
@@ -44,8 +46,9 @@ test.describe('utilisateur connecté', () => {
   });
 
   test('tri des produits de Z à A', async ({ page }) => {
-    await page.locator('[data-test="product-sort-container"]').selectOption('za');
-    await expect(page.locator('.inventory_item_name').first()).toHaveText('Test.allTheThings() T-Shirt (Red)');
+    const inventoryPage = new InventoryPage(page);
+    await inventoryPage.sortBy('za');
+    await expect(inventoryPage.itemNames.first()).toHaveText('Test.allTheThings() T-Shirt (Red)');
   });
 
   test('complete order process', async ({ page }) => {
@@ -60,4 +63,5 @@ test.describe('utilisateur connecté', () => {
     await page.locator('[data-test="finish"]').click();
     await expect(page.locator('.complete-header')).toContainText('Thank you for your order!');
   });
+
 });
