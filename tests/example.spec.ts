@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { standardUser, lockedOutUser } from './helpers/auth';
 import { LoginPage } from './pages/LoginPage';
 import { InventoryPage } from './pages/InventoryPage';
+import { CheckoutPage } from './pages/CheckoutPage';
 
 test('connexion valide', async ({ page }) => {
   const loginPage = new LoginPage(page);
@@ -62,6 +63,40 @@ test.describe('utilisateur connecté', () => {
     await page.locator('[data-test="continue"]').click();
     await page.locator('[data-test="finish"]').click();
     await expect(page.locator('.complete-header')).toContainText('Thank you for your order!');
+  });
+
+  test.describe('validation du formulaire de commande', () => {
+    test.beforeEach(async ({ page }) => {
+      // le login est fait par le beforeEach du dessus
+      // 2. ajouter le sac à dos au panier
+      const inventoryPage = new InventoryPage(page);
+      await inventoryPage.addToCart('sauce-labs-backpack');
+      // 3. aller au panier : page.locator('.shopping_cart_link').click()
+      await page.locator('[data-test="shopping-cart-link"]').click();
+      // 4. cliquer sur Checkout : page.getByRole('button', { name: 'Checkout' }).click()
+      await page.getByRole('button', { name: 'Checkout' }).click();
+    });
+  
+    test('prénom vide', async ({ page }) => {
+      const checkoutPage = new CheckoutPage(page);
+      await checkoutPage.fillInformation('', 'Dupont', '75001');
+      await expect(checkoutPage.errorMessage).toContainText('First Name is required');
+    });
+    test('nom vide', async ({ page }) => {
+      const checkoutPage = new CheckoutPage(page);
+      await checkoutPage.fillInformation('Jean', '', '75001');
+      await expect(checkoutPage.errorMessage).toContainText('Last Name is required');
+    });
+    test('code postal vide', async ({ page }) => {
+      const checkoutPage = new CheckoutPage(page);
+      await checkoutPage.fillInformation('Jean', 'Dupont', '');
+      await expect(checkoutPage.errorMessage).toContainText('Postal Code is required');
+    });
+    test('3 champs vide', async ({ page }) => {
+      const checkoutPage = new CheckoutPage(page);
+      await checkoutPage.fillInformation('', '', '');
+      await expect(checkoutPage.errorMessage).toContainText('First Name is required');
+    });
   });
 
 });
