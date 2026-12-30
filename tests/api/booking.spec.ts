@@ -185,8 +185,17 @@ test("création sans prénom : l'API renvoie 500 (anomalie)", async({request}) =
         },
     });
     // L'API accepte un prénom vide (règle non précisée dans la doc, à confirmer)
-    console.log(createResponse.status());
-    console.log(await createResponse.json());
+    // console.log(createResponse.status());
+    // console.log(await createResponse.json());
     // l'API renvoie 500 au lieu de 400 pour un champ obligatoire manquant (anomalie à signaler)
     expect(createResponse.status()).toBe(200);
+})
+
+test('filtrer par prénom', async({request}) => {
+    const bookingId = await creerReservation(request);
+    const getResponse = await request.get('https://restful-booker.herokuapp.com/booking?firstname=Marie');
+    expect(getResponse.status()).toBe(200);
+    // console.log(await getResponse.json());
+    const liste = await getResponse.json();
+    expect(liste).toContainEqual({ bookingid: bookingId });
 })
