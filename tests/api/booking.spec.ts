@@ -153,7 +153,7 @@ test('modifier une réservation sans token', async ({ request }) => {
     expect(createResponse.status()).toBe(200);
     const bookingId = (await createResponse.json()).bookingid;
     expect(bookingId).toBeDefined();
-    
+
     const updateResponse = await request.put(`https://restful-booker.herokuapp.com/booking/${bookingId}`, {
         data: {
             "firstname": "Marie",
@@ -168,4 +168,18 @@ test('modifier une réservation sans token', async ({ request }) => {
         }
     });
     expect(updateResponse.status()).toBe(403);
+});
+
+test('Mauvais mot de passe', async({request}) => {
+    const authResponse = await request.post('https://restful-booker.herokuapp.com/auth/',{
+        data: {
+            'username': 'admin',
+            'password': 'toto'
+        }
+    });
+    expect(authResponse.status()).toBe(200);
+    const body = await authResponse.json();
+
+    expect(body).not.toHaveProperty('token');
+    expect(body.reason).toBe('Bad credentials');
 });
