@@ -169,3 +169,20 @@ test('DELETE sans cookie', async({request}) => {
     expect(booking.firstname).toBe('Marie');
     expect(booking.lastname).toBe('Dupont');
 });
+
+test("création sans prénom : l'API renvoie 500 (anomalie)", async({request}) => {
+    const createResponse = await request.post('https://restful-booker.herokuapp.com/booking', {
+        data: {
+            "lastname": "Dupont",
+            "totalprice": 200,
+            "depositpaid": true,
+            "bookingdates": {
+                "checkin": "2027-01-10",
+                "checkout": "2027-01-15"
+            },
+            "additionalneeds": "Petit-déjeuner"
+        },
+    });
+    // l'API renvoie 500 au lieu de 400 pour un champ obligatoire manquant (anomalie à signaler)
+    expect(createResponse.status()).toBe(500);
+})
