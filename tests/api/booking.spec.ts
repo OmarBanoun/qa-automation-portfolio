@@ -1,4 +1,23 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, APIRequestContext } from '@playwright/test';
+
+async function creerReservation(request: APIRequestContext) {
+    const createResponse = await request.post('https://restful-booker.herokuapp.com/booking', {
+        data: {
+            "firstname": "Marie",
+            "lastname": "Dupont",
+            "totalprice": 200,
+            "depositpaid": true,
+            "bookingdates": {
+                "checkin": "2027-01-10",
+                "checkout": "2027-01-15"
+            },
+            "additionalneeds": "Petit-déjeuner"
+        },
+    });
+    expect(createResponse.status()).toBe(200);
+    const bookingId = (await createResponse.json()).bookingid;
+    return bookingId;
+}
 
 test('la liste des réservations est renvoyée', async ({ request }) => {
     const response = await request.get('https://restful-booker.herokuapp.com/booking/');
@@ -48,22 +67,7 @@ test('une réservation est modifiée', async ({ request }) => {
     const token = (await authResponse.json()).token;
     expect(token).toBeDefined();
     // Créer une réservation pour pouvoir la modifier
-    const createResponse = await request.post('https://restful-booker.herokuapp.com/booking', {
-        data: { 
-            "firstname": "Marie",
-            "lastname": "Dupont",
-            "totalprice": 200,
-            "depositpaid": true,
-            "bookingdates": {
-                "checkin": "2027-01-10",
-                "checkout": "2027-01-15"
-            },
-            "additionalneeds": "Petit-déjeuner"
-        },
-    });
-    expect(createResponse.status()).toBe(200);
-    const bookingId = (await createResponse.json()).bookingid;
-    expect(bookingId).toBeDefined();
+    const bookingId = await creerReservation(request);
     // Modifier la réservation en utilisant le token
     const updateResponse = await request.put(`https://restful-booker.herokuapp.com/booking/${bookingId}`, {
         headers: {
@@ -100,22 +104,7 @@ test('une réservation est supprimée', async ({ request }) => {
     const token = (await authResponse.json()).token;
     expect(token).toBeDefined();
     // Créer une réservation
-    const createResponse = await request.post('https://restful-booker.herokuapp.com/booking', {
-        data: { 
-            "firstname": "Marie",
-            "lastname": "Dupont",
-            "totalprice": 200,
-            "depositpaid": true,
-            "bookingdates": {
-                "checkin": "2027-01-10",
-                "checkout": "2027-01-15"
-            },
-            "additionalneeds": "Petit-déjeuner"
-        },
-    });
-    expect(createResponse.status()).toBe(200);
-    const bookingId = (await createResponse.json()).bookingid;
-    expect(bookingId).toBeDefined();
+    const bookingId = await creerReservation(request);
     // Supprimer la réservation en utilisant le token
     const deleteResponse = await request.delete(`https://restful-booker.herokuapp.com/booking/${bookingId}`, {
         headers: {
@@ -137,22 +126,7 @@ test('reservation inexistante', async ({ request }) => {
 
 test('modifier une réservation sans token', async ({ request }) => {
     // Créer une réservation pour pouvoir la modifier
-    const createResponse = await request.post('https://restful-booker.herokuapp.com/booking', {
-        data: { 
-            "firstname": "Marie",
-            "lastname": "Dupont",
-            "totalprice": 200,
-            "depositpaid": true,
-            "bookingdates": {
-                "checkin": "2027-01-10",
-                "checkout": "2027-01-15"
-            },
-            "additionalneeds": "Petit-déjeuner"
-        },
-    });
-    expect(createResponse.status()).toBe(200);
-    const bookingId = (await createResponse.json()).bookingid;
-    expect(bookingId).toBeDefined();
+    const bookingId = await creerReservation(request);
 
     const updateResponse = await request.put(`https://restful-booker.herokuapp.com/booking/${bookingId}`, {
         data: {
@@ -185,29 +159,13 @@ test('Mauvais mot de passe', async({request}) => {
 });
 
 test('DELETE sans cookie', async({request}) => {
-    const createResponse = await request.post('https://restful-booker.herokuapp.com/booking', {
-        data: { 
-            "firstname": "Marie",
-            "lastname": "Dupont",
-            "totalprice": 200,
-            "depositpaid": true,
-            "bookingdates": {
-                "checkin": "2027-01-10",
-                "checkout": "2027-01-15"
-            },
-            "additionalneeds": "Petit-déjeuner"
-        },
-    });
-    expect(createResponse.status()).toBe(200);
-    const bookingId = (await createResponse.json()).bookingid;
-    expect(bookingId).toBeDefined();
+    const bookingId = await creerReservation(request);
     const deleteResponse = await request.delete(`https://restful-booker.herokuapp.com/booking/${bookingId}`);
     expect(deleteResponse.status()).toBe(403);
     const getResponse = await request.get(`https://restful-booker.herokuapp.com/booking/${bookingId}`);
     expect(getResponse.status()).toBe(200);
 
     const booking = await getResponse.json();
-    // expect(booking.length).toBeGreaterThan(0);
     expect(booking.firstname).toBe('Marie');
     expect(booking.lastname).toBe('Dupont');
 });
