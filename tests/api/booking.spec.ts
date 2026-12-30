@@ -183,3 +183,31 @@ test('Mauvais mot de passe', async({request}) => {
     expect(body).not.toHaveProperty('token');
     expect(body.reason).toBe('Bad credentials');
 });
+
+test('DELETE sans cookie', async({request}) => {
+    const createResponse = await request.post('https://restful-booker.herokuapp.com/booking', {
+        data: { 
+            "firstname": "Marie",
+            "lastname": "Dupont",
+            "totalprice": 200,
+            "depositpaid": true,
+            "bookingdates": {
+                "checkin": "2027-01-10",
+                "checkout": "2027-01-15"
+            },
+            "additionalneeds": "Petit-déjeuner"
+        },
+    });
+    expect(createResponse.status()).toBe(200);
+    const bookingId = (await createResponse.json()).bookingid;
+    expect(bookingId).toBeDefined();
+    const deleteResponse = await request.delete(`https://restful-booker.herokuapp.com/booking/${bookingId}`);
+    expect(deleteResponse.status()).toBe(403);
+    const getResponse = await request.get(`https://restful-booker.herokuapp.com/booking/${bookingId}`);
+    expect(getResponse.status()).toBe(200);
+
+    const booking = await getResponse.json();
+    // expect(booking.length).toBeGreaterThan(0);
+    expect(booking.firstname).toBe('Marie');
+    expect(booking.lastname).toBe('Dupont');
+});
