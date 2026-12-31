@@ -205,3 +205,31 @@ test('ping', async({request}) => {
     // /ping renvoie 201 (et non 200) : comportement atypique de l'API
     expect(response.status()).toBe(201);
 })
+
+test('modification partielle : seul le prénom change', async({request}) => {
+    const authResponse = await request.post('https://restful-booker.herokuapp.com/auth', {
+        data: {
+            "username": "admin",
+            "password": "password123"
+        }
+    });
+    expect(authResponse.status()).toBe(200);
+    const token = (await authResponse.json()).token;
+    expect(token).toBeDefined();
+    const bookingId = await creerReservation(request);
+    const patchResponse = await request.patch(`https://restful-booker.herokuapp.com/booking/${bookingId}`, {
+        headers: {
+            "Cookie": `token=${token}`
+        },
+        data: {
+            "firstname": "Julie",
+        }
+    });
+    expect(patchResponse.status()).toBe(200);
+    const getResponse = await request.get(`https://restful-booker.herokuapp.com/booking/${bookingId}`);
+    expect(getResponse.status()).toBe(200);
+    const booking = await getResponse.json();
+    expect(booking.firstname).toBe('Julie');
+    expect(booking.lastname).toBe('Dupont');
+    expect(booking.totalprice).toBe(200);
+})
