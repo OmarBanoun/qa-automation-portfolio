@@ -199,3 +199,9 @@ test('filtrer par prénom', async({request}) => {
     const liste = await getResponse.json();
     expect(liste).toContainEqual({ bookingid: bookingId });
 })
+
+test('ping', async({request}) => {
+    const response = await request.get('https://restful-booker.herokuapp.com/ping');
+    // /ping renvoie 201 (et non 200) : comportement atypique de l'API
+    expect(response.status()).toBe(201);
+})
