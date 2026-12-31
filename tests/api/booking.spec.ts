@@ -232,4 +232,39 @@ test('modification partielle : seul le prénom change', async({request}) => {
     expect(booking.firstname).toBe('Julie');
     expect(booking.lastname).toBe('Dupont');
     expect(booking.totalprice).toBe(200);
-})
+});
+
+test('connexion sans MDP', async ({ request }) => {
+    // Authentification pour obtenir un token
+    const authResponse = await request.post('https://restful-booker.herokuapp.com/auth', {
+        data: {
+            "username": "admin",
+        }
+    });
+    // /auth répond 200 même quand il manque le mot de passe (comportement atypique)
+    console.log(await authResponse.json());
+    const body = await authResponse.json();
+    expect(body).not.toHaveProperty('token');
+    expect(body.reason).toBe('Bad credentials');
+});
+
+test("suppression d'un id inexistant : l'API renvoie 405", async ({ request }) => {
+    // Authentification pour obtenir un token
+    const authResponse = await request.post('https://restful-booker.herokuapp.com/auth', {
+        data: {
+            "username": "admin",
+            "password": "password123"
+        }
+    });
+    expect(authResponse.status()).toBe(200);
+    const token = (await authResponse.json()).token;
+    expect(token).toBeDefined();
+
+    const deleteResponse = await request.delete(`https://restful-booker.herokuapp.com/booking/999999`, {
+        headers: {
+            "Cookie": `token=${token}`
+        }
+    });
+    // console.log(deleteResponse.status());
+    expect(deleteResponse.status()).toBe(405);
+});
