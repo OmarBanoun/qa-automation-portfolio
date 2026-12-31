@@ -261,8 +261,9 @@ test('connexion sans MDP', async ({ request }) => {
             "username": "admin",
         }
     });
-    // /auth répond 200 même quand il manque le mot de passe (comportement atypique)
-    console.log(await authResponse.json());
+    // Comportement atypique : l'API retourne 200 malgré l'absence du mot de passe.
+    expect(authResponse.status()).toBe(200);
+    // console.log(await authResponse.json());
     const body = await authResponse.json();
     expect(body).not.toHaveProperty('token');
     expect(body.reason).toBe('Bad credentials');
